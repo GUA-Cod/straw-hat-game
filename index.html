@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>مغامرة الكنز وقبعة القش — لعبة أركيد بحرية</title>
+  <style>
+    /* ==========================================
+       1. الإعدادات العامة والمتغيرات اللونية البحرية
+       ========================================== */
+    :root {
+      --sky-top: #12b5e8;
+      --sky-mid: #28c8f5;
+      --sea-top: #0ec6d6;
+      --sea-bottom: #067c9b;
+      --panel-bg: rgba(11, 58, 83, 0.86);
+      --border-color: rgba(255, 255, 255, 0.35);
+      --text-main: #ffffff;
+      --text-muted: #d8f4ff;
+      --gold: #ffd43b;
+      --straw-red: #ef233c;
+      --cyan: #72efdd;
+      --accent: #ff9f1c;
+      --accent-hover: #f77f00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 50%, #0369a1 100%);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* ==========================================
+       2. حاوية اللعبة وشريط المعلومات العلوي
+       ========================================== */
+    .game-wrapper {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--border-color);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(3, 54, 78, 0.35);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 64px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .score-val { color: var(--gold); }
+    .best-val { color: var(--cyan); }
+    .level-val { color: #ffbe0b; }
+
+    .hearts {
+      font-size: 18px;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-main);
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* ==========================================
+       3. ساحة اللعب (Canvas) والشاشات المنبثقة
+       ========================================== */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 62dvh;
+      max-height: 550px;
+      min-height: 360px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.5);
+      background: linear-gradient(180deg, #17bbeb 0%, #2fd0fa 68%, #0bbcd1 68.1%, #057f9e 100%);
+      box-shadow: 0 16px 40px rgba(3, 54, 78, 0.45);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 52, 76, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.25s ease;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .game-title {
+      font-size: 29px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      color: #ffd43b;
+      text-shadow: 0 3px 0 #b45309, 0 6px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .game-desc {
+      font-size: 14px;
+      color: #e0f2fe;
+      line-height: 1.65;
+      max-width: 340px;
+      margin-bottom: 14px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .audio-picker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px dashed rgba(255, 255, 255, 0.5);
+      color: #e0f2fe;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: background 0.2s;
+    }
+
+    .audio-picker:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #ffbe0b 0%, #fb8500 100%);
+      color: #1e1b18;
+      border: 2px solid #fff3b0;
+      padding: 14px 38px;
+      font-size: 18px;
+      font-weight: 900;
+      border-radius: 18px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b45309, 0 6px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .final-stats {
+      margin: 12px 0 22px;
+      display: flex;
+      gap: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 12px 26px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border-color);
+    }
+
+    /* ==========================================
+       4. أزرار التحكم باللمس أسفل الشاشة
+       ========================================== */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .control-btn {
+      flex: 1;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--panel-bg);
+      border: 2px solid var(--border-color);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(3, 54, 78, 0.3);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .control-btn:active, .control-btn.pressed {
+      background: rgba(255, 190, 11, 0.38);
+      border-color: #ffd43b;
+      transform: scale(0.96);
+    }
+
+    .hint-text {
+      text-align: center;
+      font-size: 12px;
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <!-- شريط المعلومات العلوي -->
+    <div class="hud-bar">
+      <div class="stat-box">
+        <span class="stat-label">الكنوز</span>
+        <span id="scoreDisplay" class="stat-value score-val">0</span>
+      </div>
+
+      <div class="stat-box">
+        <span class="stat-label">أعلى نتيجة</span>
+        <span id="bestDisplay" class="stat-value best-val">0</span>
+      </div>
+
+      <div class="stat-box">
+        <span class="stat-label">الإبحار</span>
+        <span id="levelDisplay" class="stat-value level-val">1</span>
+      </div>
+
+      <div class="stat-box">
+        <span class="stat-label">الأرواح</span>
+        <div id="heartsDisplay" class="hearts">❤️❤️❤️</div>
+      </div>
+
+      <button id="soundToggleBtn" class="icon-btn" title="تبديل الموسيقى والصوت" aria-label="تبديل الموسيقى والصوت">🔊</button>
+    </div>
+
+    <!-- ساحة اللعبة -->
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- شاشة البداية -->
+      <div id="startOverlay" class="overlay">
+        <h1 class="game-title">🏴‍☠️ مغامرة الكنز وقبعة القش</h1>
+        <p class="game-desc">
+          ساعد القرصان المغامر فوق أمواج البحر لالتقاط قبعات القش الذهبية وصناديق الكنز، وتجنّب قنابل المدافع المشتعلة!
+        </p>
+        <div class="legend">
+          <span>👒 قبعة القش +10</span>
+          <span>🧰 صندوق الكنز +25</span>
+          <span>💣 قنبلة -1 قلب</span>
+        </div>
+
+        <label class="audio-picker">
+          <span id="audioLabelText">🎵 الموسيقى: لحن المغامرة المدمج (اضغط لاختيار ملف صوتي)</span>
+          <input type="file" id="customAudioInput" accept="audio/*" style="display: none;">
+        </label>
+
+        <button id="startBtn" class="primary-btn">انطلق في المغامرة! ⛵</button>
+      </div>
+
+      <!-- شاشة نهاية اللعبة -->
+      <div id="gameOverOverlay" class="overlay hidden">
+        <h2 class="game-title" style="color: #ff758f; text-shadow: 0 3px 0 #800f2f;">انتهت الرحلة!</h2>
+        <p id="newRecordBadge" style="display: none; color: #ffd43b; font-weight: 900; font-size: 15px; margin-bottom: 4px;">
+          🎉 رقم قياسي جديد لملك القراصنة!
+        </p>
+        <div class="final-stats">
+          <div class="stat-box">
+            <span class="stat-label">مجموع الكنوز</span>
+            <span id="finalScore" class="stat-value score-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">أعلى نتيجة</span>
+            <span id="finalBest" class="stat-value best-val">0</span>
+          </div>
+        </div>
+        <button id="restartBtn" class="primary-btn">أبحر مجدداً 🔄</button>
+      </div>
+    </div>
+
+    <!-- أزرار التحكم باللمس السفلية -->
+    <div class="controls-row">
+      <button id="btnRight" class="control-btn" aria-label="تحريك لليمين">➡️ يمين</button>
+      <button id="btnLeft" class="control-btn" aria-label="تحريك لليسار">يسار ⬅️</button>
+    </div>
+    <p class="hint-text">اسحب إصبعك على الشاشة أو استخدم الأزرار / الأسهم للتحرك</p>
+  </div>
+
+  <audio id="customAudioPlayer" loop></audio>
+
+  <script>
+    // ==========================================
+    // 1. نظام الموسيقى الخلفية والمؤثرات الصوتية
+    // ==========================================
+    class SoundSystem {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+        this.bgmTimer = null;
+        this.step = 0;
+        this.isPlayingBgm = false;
+        this.customAudio = document.getElementById('customAudioPlayer');
+        this.hasCustomFile = false;
+
+        // لحن مغامرة بحرية مبهج + نغمات باص إيقاعية
+        this.melody = [
+          { f: 392.00, b: 196.00, d: 0.20 }, // G4
+          { f: 523.25, b: 261.63, d: 0.20 }, // C5
+          { f: 587.33, b: 0,      d: 0.20 }, // D5
+          { f: 659.25, b: 329.63, d: 0.34 }, // E5
+          { f: 587.33, b: 0,      d: 0.18 }, // D5
+          { f: 659.25, b: 261.63, d: 0.20 }, // E5
+          { f: 783.99, b: 392.00, d: 0.40 }, // G5
+          { f: 659.25, b: 0,      d: 0.20 }, // E5
+          { f: 523.25, b: 261.63, d: 0.22 }, // C5
+          { f: 587.33, b: 293.66, d: 0.22 }, // D5
+          { f: 659.25, b: 0,      d: 0.22 }, // E5
+          { f: 587.33, b: 293.66, d: 0.32 }, // D5
+          { f: 493.88, b: 246.94, d: 0.20 }, // B4
+          { f: 392.00, b: 196.00, d: 0.22 }, // G4
+          { f: 523.25, b: 261.63, d: 0.44 }, // C5
+          { f: 0,      b: 0,      d: 0.18 }
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      setCustomFile(file) {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        this.customAudio.src = url;
+        this.hasCustomFile = true;
+      }
+
+      startBgm() {
+        this.stopBgm();
+        this.isPlayingBgm = true;
+        if (!this.enabled) return;
+
+        if (this.hasCustomFile) {
+          this.customAudio.currentTime = 0;
+          this.customAudio.play().catch(() => {});
+          return;
+        }
+
+        this.init();
+        this.step = 0;
+        this._tickBgm();
+      }
+
+      stopBgm() {
+        this.isPlayingBgm = false;
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        this.customAudio.pause();
+      }
+
+      _tickBgm() {
+        if (!this.isPlayingBgm || !this.enabled || this.hasCustomFile) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const note = this.melody[this.step % this.melody.length];
+        this.step++;
+        const now = this.ctx.currentTime;
+
+        // النغمة الرئيسية
+        if (note.f > 0) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(note.f, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.065, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + note.d);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + note.d + 0.02);
+        }
+
+        // نغمة الباص الإيقاعية
+        if (note.b > 0) {
+          const bassOsc = this.ctx.createOscillator();
+          const bassGain = this.ctx.createGain();
+          bassOsc.type = 'sine';
+          bassOsc.frequency.setValueAtTime(note.b, now);
+
+          bassGain.gain.setValueAtTime(0.001, now);
+          bassGain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+          bassGain.gain.exponentialRampToValueAtTime(0.001, now + note.d * 0.9);
+
+          bassOsc.connect(bassGain);
+          bassGain.connect(this.ctx.destination);
+          bassOsc.start(now);
+          bassOsc.stop(now + note.d);
+        }
+
+        this.bgmTimer = setTimeout(() => this._tickBgm(), note.d * 1000);
+      }
+
+      playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+        }
+
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      }
+
+      hatCatch() {
+        this.playTone(523.25, 'sine', 0.13, 0.16, 783.99);
+      }
+
+      chestCatch() {
+        this.playTone(659.25, 'triangle', 0.11, 0.18, 987.77);
+        setTimeout(() => this.playTone(1046.5, 'sine', 0.2, 0.16, 1318.5), 75);
+      }
+
+      bombHit() {
+        this.playTone(140, 'sawtooth', 0.32, 0.24, 42);
+      }
+
+      gameOver() {
+        this.playTone(311, 'triangle', 0.22, 0.18, 220);
+        setTimeout(() => this.playTone(207, 'triangle', 0.38, 0.18, 110), 190);
+      }
+    }
+
+    const sfx = new SoundSystem();
+
+    // ==========================================
+    // 2. تهيئة العناصر والمتغيرات الأساسية
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const bestDisplay = document.getElementById('bestDisplay');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const heartsDisplay = document.getElementById('heartsDisplay');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const customAudioInput = document.getElementById('customAudioInput');
+    const audioLabelText = document.getElementById('audioLabelText');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const finalScoreEl = document.getElementById('finalScore');
+    const finalBestEl = document.getElementById('finalBest');
+    const newRecordBadge = document.getElementById('newRecordBadge');
+
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+
+    customAudioInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      sfx.setCustomFile(file);
+      audioLabelText.textContent = `🎵 تم اختيار: ${file.name}`;
+    });
+
+    // حالة اللعبة
+    let isRunning = false;
+    let score = 0;
+    let highScore = Number(localStorage.getItem('strawHatTreasureHighScore') || 0);
+    let lives = 3;
+    let level = 1;
+    let lastTime = 0;
+    let spawnTimer = 0;
+    let shakeTime = 0;
+    let worldTime = 0;
+
+    bestDisplay.textContent = highScore;
+
+    let clouds = [];
+
+    const player = {
+      x: 0,
+      y: 0,
+      width: 92,
+      height: 54,
+      speed: 530,
+      moveLeft: false,
+      moveRight: false,
+      facing: 1,
+      stretchTimer: 0
+    };
+
+    let fallingItems = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    // ==========================================
+    // 3. ضبط أبعاد الـ Canvas المتجاوبة
+    // ==========================================
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const horizonY = rect.height * 0.68;
+      player.width = Math.max(82, Math.min(104, rect.width * 0.22));
+      player.y = horizonY + 12;
+
+      if (player.x === 0 || player.x > rect.width - player.width) {
+        player.x = (rect.width - player.width) / 2;
+      }
+
+      clouds = [
+        { x: rect.width * 0.15, y: rect.height * 0.14, scale: 0.95, speed: 12 },
+        { x: rect.width * 0.68, y: rect.height * 0.22, scale: 1.15, speed: 8 },
+        { x: rect.width * 0.42, y: rect.height * 0.36, scale: 0.75, speed: 15 }
+      ];
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // 4. التحكم باللمس، الماوس، ولوحة المفاتيح
+    // ==========================================
+    function setPlayerCenter(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const relX = clientX - rect.left;
+      const targetX = Math.max(0, Math.min(rect.width - player.width, relX - player.width / 2));
+      if (targetX > player.x + 1) player.facing = 1;
+      else if (targetX < player.x - 1) player.facing = -1;
+      player.x = targetX;
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (!isRunning) return;
+      setPlayerCenter(e.touches[0].clientX);
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isRunning) return;
+      setPlayerCenter(e.touches[0].clientX);
+    }, { passive: true });
+
+    let isMouseDragging = false;
+    canvas.addEventListener('mousedown', (e) => {
+      isMouseDragging = true;
+      if (isRunning) setPlayerCenter(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isMouseDragging && isRunning) setPlayerCenter(e.clientX);
+    });
+    window.addEventListener('mouseup', () => {
+      isMouseDragging = false;
+    });
+
+    function bindHoldButton(btn, direction) {
+      const startHold = (e) => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        if (direction === 'left') {
+          player.moveLeft = true;
+          player.facing = -1;
+        }
+        if (direction === 'right') {
+          player.moveRight = true;
+          player.facing = 1;
+        }
+      };
+      const endHold = (e) => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+        if (direction === 'left') player.moveLeft = false;
+        if (direction === 'right') player.moveRight = false;
+      };
+
+      btn.addEventListener('touchstart', startHold, { passive: false });
+      btn.addEventListener('touchend', endHold, { passive: false });
+      btn.addEventListener('touchcancel', endHold, { passive: false });
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('mouseup', endHold);
+      btn.addEventListener('mouseleave', endHold);
+    }
+
+    bindHoldButton(btnLeft, 'left');
+    bindHoldButton(btnRight, 'right');
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        player.moveLeft = true;
+        player.facing = -1;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        player.moveRight = true;
+        player.facing = 1;
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') player.moveLeft = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') player.moveRight = false;
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      soundToggleBtn.textContent = sfx.enabled ? '🔊' : '🔇';
+      if (!sfx.enabled) {
+        sfx.stopBgm();
+      } else if (isRunning) {
+        sfx.startBgm();
+      }
+    });
+
+    // ==========================================
+    // 5. توليد العناصر والمؤثرات البصرية
+    // ==========================================
+    function spawnItem() {
+      const width = container.clientWidth;
+      const rand = Math.random();
+      let type = 'hat';
+      let radius = 19;
+      let speed = (175 + level * 26) * (0.9 + Math.random() * 0.28);
+
+      if (rand < 0.15) {
+        type = 'chest';
+        radius = 19;
+        speed *= 1.12;
+      } else if (rand < 0.39 + Math.min(0.22, level * 0.02)) {
+        type = 'bomb';
+        radius = 18;
+        speed *= 1.06;
+      }
+
+      fallingItems.push({
+        x: radius + 12 + Math.random() * (width - (radius + 12) * 2),
+        y: -radius - 12,
+        radius,
+        speed,
+        type,
+        wobbleOffset: Math.random() * Math.PI * 2
+      });
+    }
+
+    function createParticles(x, y, colors, count = 15) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 170 + 45;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color: colors[i % colors.length],
+          size: Math.random() * 4.5 + 2
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1
+      });
+    }
+
+    function updateHUD() {
+      scoreDisplay.textContent = score;
+      bestDisplay.textContent = highScore;
+      levelDisplay.textContent = level;
+      heartsDisplay.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    }
+
+    // ==========================================
+    // 6. بدء اللعبة وإعادة التشغيل
+    // ==========================================
+    function startGame() {
+      sfx.init();
+      score = 0;
+      lives = 3;
+      level = 1;
+      fallingItems = [];
+      particles = [];
+      floatingTexts = [];
+      spawnTimer = 0;
+      shakeTime = 0;
+      player.stretchTimer = 0;
+      player.x = (container.clientWidth - player.width) / 2;
+
+      updateHUD();
+      startOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      newRecordBadge.style.display = 'none';
+
+      isRunning = true;
+      sfx.startBgm();
+      lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      isRunning = false;
+      sfx.stopBgm();
+      sfx.gameOver();
+
+      let isNewRecord = false;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('strawHatTreasureHighScore', highScore);
+        isNewRecord = true;
+      }
+
+      updateHUD();
+      finalScoreEl.textContent = score;
+      finalBestEl.textContent = highScore;
+      newRecordBadge.style.display = isNewRecord ? 'block' : 'none';
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    // ==========================================
+    // 7. رسومات الخلفية البحرية والسفينة (Canvas 2D)
+    // ==========================================
+    function drawCloud(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(20, -6, 26, 0, Math.PI * 2);
+      ctx.arc(44, -2, 22, 0, Math.PI * 2);
+      ctx.arc(62, 5, 16, 0, Math.PI * 2);
+      ctx.arc(-18, 6, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSunnyShipBow(width, height, horizonY) {
+      const bobY = Math.sin(worldTime * 2.6) * 4;
+      const baseX = 0;
+      const baseY = horizonY + 34 + bobY;
+
+      ctx.save();
+      ctx.translate(baseX, baseY);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      for (let rx = 6; rx <= 44; rx += 12) {
+        ctx.beginPath();
+        ctx.roundRect(rx, -78, 6, 28, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.roundRect(-4, -84, 58, 9, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-6, -52);
+      ctx.quadraticCurveTo(54, -46, 58, -10);
+      ctx.quadraticCurveTo(56, 36, 14, 68);
+      ctx.lineTo(-6, 68);
+      ctx.closePath();
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-6, -44);
+      ctx.quadraticCurveTo(46, -38, 49, -8);
+      ctx.quadraticCurveTo(47, 30, 10, 58);
+      ctx.lineTo(-6, 58);
+      ctx.closePath();
+      ctx.fillStyle = '#c1121f';
+      ctx.fill();
+      ctx.stroke();
+
+      const sunX = 14;
+      const sunY = 6;
+      const petals = 10;
+      ctx.fillStyle = '#f77f00';
+      for (let i = 0; i < petals; i++) {
+        const ang = (i * Math.PI * 2) / petals + worldTime * 0.15;
+        ctx.save();
+        ctx.translate(sunX + Math.cos(ang) * 22, sunY + Math.sin(ang) * 22);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(-6, -7);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(-6, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd43b';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(sunX + 6, sunY - 5, 2.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(sunX + 4, sunY + 3, 7, 0.1, Math.PI - 0.1);
+      ctx.fillStyle = '#ef233c';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      for (let w = 0; w < 6; w++) {
+        const wx = 12 + w * 11 + Math.sin(worldTime * 4 + w) * 3;
+        const wy = 56 + Math.cos(worldTime * 3.5 + w) * 3;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 7 - w * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawBackground(width, height, dt) {
+      const horizonY = height * 0.68;
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#12b5e8');
+      skyGrad.addColorStop(0.65, '#25c8f6');
+      skyGrad.addColorStop(1, '#67e0ff');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, horizonY + 2);
+
+      clouds.forEach(c => {
+        c.x += c.speed * dt;
+        if (c.x - 60 > width) c.x = -90;
+        drawCloud(c.x, c.y, c.scale);
+      });
+
+      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+      seaGrad.addColorStop(0, '#16d3e3');
+      seaGrad.addColorStop(0.45, '#07a6c2');
+      seaGrad.addColorStop(1, '#046d8b');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fillRect(0, horizonY, width, 2);
+
+      for (let row = 0; row < 5; row++) {
+        const yBase = horizonY + 18 + row * ((height - horizonY - 20) / 4.5);
+        const waveAmp = 3 + row * 1.1;
+        const waveSpeed = (row % 2 === 0 ? 1 : -1) * (1.8 + row * 0.35);
+
+        ctx.strokeStyle = row % 2 === 0 ? 'rgba(255, 255, 255, 0.45)' : 'rgba(165, 243, 252, 0.35)';
+        ctx.lineWidth = 2.5 + row * 0.4;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 18) {
+          const wy = yBase + Math.sin(x * 0.035 + worldTime * waveSpeed + row) * waveAmp;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+
+      drawSunnyShipBow(width, height, horizonY);
+    }
+
+    // ==========================================
+    // 8. رسم العناصر المتساقطة وشخصية بطل القبعة القشية
+    // ==========================================
+    function drawStrawHatItem(cx, cy, r, wobble) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.sin(wobble) * 0.22);
+
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = 'rgba(255, 212, 59, 0.85)';
+
+      ctx.fillStyle = '#ffd43b';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, r * 1.15, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 2, r * 0.68, Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#fcc419';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef233c';
+      ctx.fillRect(-r * 0.65, -2, r * 1.3, 4.5);
+
+      ctx.restore();
+    }
+
+    function drawTreasureChestItem(cx, cy, r, wobble) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.sin(wobble) * 0.14);
+
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = 'rgba(255, 190, 11, 0.85)';
+
+      const w = r * 1.75;
+      const h = r * 1.35;
+
+      ctx.fillStyle = '#9c6644';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#b08968';
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h * 0.45, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffd43b';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4);
+
+      ctx.fillStyle = '#ffd43b';
+      ctx.beginPath();
+      ctx.arc(0, -1, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawBombItem(cx, cy, r, wobble) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = 'rgba(239, 35, 60, 0.75)';
+
+      const grad = ctx.createRadialGradient(-5, -5, 2, 0, 0, r);
+      grad.addColorStop(0, '#475569');
+      grad.addColorStop(0.5, '#1e293b');
+      grad.addColorStop(1, '#090d16');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 2, r * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(4, -r * 0.75);
+      ctx.quadraticCurveTo(10, -r * 1.15, 14, -r * 1.05);
+      ctx.stroke();
+
+      const sparkSize = 4 + Math.sin(wobble * 5) * 1.8;
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.arc(15, -r * 1.05, sparkSize, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(15, -r * 1.05, sparkSize * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawPiratePlayer() {
+      const bobY = Math.sin(worldTime * 5) * 3;
+      const cx = player.x + player.width / 2;
+      const cy = player.y + bobY;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.fillStyle = '#a47148';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-player.width * 0.5, 16);
+      ctx.lineTo(player.width * 0.5, 16);
+      ctx.quadraticCurveTo(player.width * 0.36, 36, 0, 36);
+      ctx.quadraticCurveTo(-player.width * 0.36, 36, -player.width * 0.5, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-player.width * 0.42, 19, player.width * 0.84, 4);
+
+      ctx.save();
+      ctx.scale(player.facing, 1);
+
+      const stretchExtra = player.stretchTimer > 0 ? 14 : 0;
+      ctx.strokeStyle = '#f4a261';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(8, 2);
+      ctx.quadraticCurveTo(22, -14 - stretchExtra, 26, -24 - stretchExtra);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f4a261';
+      ctx.beginPath();
+      ctx.arc(26, -25 - stretchExtra, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ef233c';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-13, -6, 26, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f4a261';
+      ctx.fillRect(-4, -5, 8, 16);
+
+      ctx.fillStyle = '#ffd43b';
+      ctx.fillRect(-13, 11, 26, 5);
+
+      ctx.fillStyle = '#f4a261';
+      ctx.beginPath();
+      ctx.arc(0, -17, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-2, -20, 12.2, Math.PI * 0.85, Math.PI * 2.05);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(5, -18, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(5.6, -18, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(3, -13, 5.5, 0, Math.PI);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffd43b';
+      ctx.beginPath();
+      ctx.ellipse(-1, -26, 20, 5.5, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(-1, -27, 11, Math.PI, 0);
+      ctx.fillStyle = '#fcc419';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef233c';
+      ctx.fillRect(-11, -30, 20, 3.5);
+
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.beginPath();
+      ctx.ellipse(0, 35, player.width * 0.45, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ==========================================
+    // 9. حلقة التحديث والرسم الرئيسية (Game Loop)
+    // ==========================================
+    function gameLoop(timestamp) {
+      if (!isRunning) return;
+
+      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+      worldTime += dt;
+
+      if (player.stretchTimer > 0) {
+        player.stretchTimer = Math.max(0, player.stretchTimer - dt);
+      }
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime -= dt;
+        const dx = (Math.random() - 0.5) * 11;
+        const dy = (Math.random() - 0.5) * 11;
+        ctx.translate(dx, dy);
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      drawBackground(width, height, dt);
+
+      if (player.moveLeft) {
+        player.x -= player.speed * dt;
+        player.facing = -1;
+      }
+      if (player.moveRight) {
+        player.x += player.speed * dt;
+        player.facing = 1;
+      }
+      player.x = Math.max(0, Math.min(width - player.width, player.x));
+
+      spawnTimer += dt;
+      const spawnInterval = Math.max(0.34, 0.86 - level * 0.05);
+      if (spawnTimer >= spawnInterval) {
+        spawnItem();
+        spawnTimer = 0;
+      }
+
+      for (let i = fallingItems.length - 1; i >= 0; i--) {
+        const item = fallingItems[i];
+        item.y += item.speed * dt;
+        item.wobbleOffset += dt * 4;
+
+        if (item.type === 'hat') {
+          drawStrawHatItem(item.x, item.y, item.radius, item.wobbleOffset);
+        } else if (item.type === 'chest') {
+          drawTreasureChestItem(item.x, item.y, item.radius, item.wobbleOffset);
+        } else {
+          drawBombItem(item.x, item.y, item.radius, item.wobbleOffset);
+        }
+
+        const hitLeft = player.x - 6;
+        const hitRight = player.x + player.width + 6;
+        const hitTop = player.y - 34;
+        const hitBottom = player.y + 30;
+
+        const isCaught =
+          item.x + item.radius > hitLeft &&
+          item.x - item.radius < hitRight &&
+          item.y + item.radius >= hitTop &&
+          item.y - item.radius <= hitBottom;
+
+        if (isCaught) {
+          if (item.type === 'hat') {
+            score += 10;
+            player.stretchTimer = 0.22;
+            sfx.hatCatch();
+            createParticles(item.x, item.y, ['#ffd43b', '#ef233c', '#ffffff'], 14);
+            addFloatingText(item.x, item.y - 14, '+10 👒', '#fff3b0');
+          } else if (item.type === 'chest') {
+            score += 25;
+            player.stretchTimer = 0.28;
+            sfx.chestCatch();
+            createParticles(item.x, item.y, ['#ffd43b', '#38bdf8', '#ff9f1c'], 20);
+            addFloatingText(item.x, item.y - 14, '+25 🧰', '#ffd43b');
+          } else if (item.type === 'bomb') {
+            lives -= 1;
+            shakeTime = 0.28;
+            sfx.bombHit();
+            createParticles(item.x, item.y, ['#ef233c', '#ff9f1c', '#1e293b'], 22);
+            addFloatingText(item.x, item.y - 14, '-1 ❤️', '#ffccd5');
+          }
+
+          level = Math.floor(score / 100) + 1;
+          updateHUD();
+          fallingItems.splice(i, 1);
+
+          if (lives <= 0) {
+            ctx.restore();
+            endGame();
+            return;
+          }
+          continue;
+        }
+
+        if (item.y - item.radius > height) {
+          fallingItems.splice(i, 1);
+        }
+      }
+
+      drawPiratePlayer();
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.2;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 48 * dt;
+        ft.life -= dt * 1.35;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = ft.life;
+        ctx.fillStyle = ft.color;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.font = '900 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function drawInitialScene() {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      ctx.clearRect(0, 0, width, height);
+      drawBackground(width, height, 0);
+      drawPiratePlayer();
+    }
+
+    drawInitialScene();
+  </script>
+</body>
+</html>
