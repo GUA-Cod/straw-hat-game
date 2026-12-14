@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة الفضاء — بوابة GUA-Cod</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      background: #070916;
+      color: #f4f7ff;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .hud {
+      width: min(94vw, 520px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+    .back-link {
+      color: #ffd166;
+      text-decoration: none;
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .stage-wrap {
+      position: relative;
+      width: min(94vw, 520px);
+      height: min(72vh, 640px);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(120, 160, 255, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      background: #090d22;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 9, 22, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h1 { margin: 0; font-size: 26px; color: #ffd166; }
+    .overlay p { margin: 0; max-width: 340px; line-height: 1.6; color: #cbd5f5; font-size: 14px; }
+    button.btn {
+      background: linear-gradient(135deg, #ff9f1c, #ff6b00);
+      color: #0b0d17;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 26px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <a class="back-link" href="./">← البوابة</a>
+    <div class="stat">الطاقة: <span id="score">0</span></div>
+    <div class="stat">الأعلى: <span id="best">0</span></div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="game" width="520" height="640"></canvas>
+    <div id="overlay" class="overlay">
+      <h1>🚀 لعبة الفضاء</h1>
+      <p>حرك مركبتك يميناً ويساراً لتفادي الكويكبات وجمع بلورات الطاقة. اسحب بإصبعك أو استخدم الأسهم.</p>
+      <button id="startBtn" class="btn">ابدأ الرحلة</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const overlay = document.getElementById("overlay");
+    const startBtn = document.getElementById("startBtn");
+
+    const BEST_KEY = "gua_cod_space_best_v1";
+    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+    bestEl.textContent = bestScore;
+
+    const keys = { left: false, right: false };
+    let running = false;
+    let score = 0;
+    let speedBoost = 0;
+    let spawnTimer = 0;
+    let orbTimer = 0;
+    let rafId = null;
+
+    const ship = {
+      x: canvas.width / 2,
+      y: canvas.height - 70,
+      w: 42,
+      h: 48,
+      speed: 390
+    };
+
+    const stars = Array.from({ length: 65 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.8 + 0.6,
+      s: Math.random() * 60 + 30
+    }));
+
+    let asteroids = [];
+    let orbs = [];
+
+    function resetGame() {
+      score = 0;
+      speedBoost = 0;
+      spawnTimer = 0;
+      orbTimer = 0;
+      asteroids = [];
+      orbs = [];
+      ship.x = canvas.width / 2;
+      scoreEl.textContent = "0";
+    }
+
+    function startGame() {
+      resetGame();
+      overlay.classList.add("hidden");
+      running = true;
+      lastTime = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        bestEl.textContent = bestScore;
+      }
+      overlay.querySelector("h1").textContent = "💥 انتهت الرحلة";
+      overlay.querySelector("p").textContent = `جمعت ${score} نقطة طاقة. هل تريد محاولة أخرى لتحطيم رقمك؟`;
+      startBtn.textContent = "العب مرة أخرى";
+      overlay.classList.remove("hidden");
+    }
+
+    function spawnAsteroid() {
+      const r = Math.random() * 16 + 15;
+      asteroids.push({
+        x: Math.random() * (canvas.width - r * 2) + r,
+        y: -r - 10,
+        r,
+        vy: Math.random() * 120 + 165 + speedBoost,
+        vx: (Math.random() - 0.5) * 60,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 3
+      });
+    }
+
+    function spawnOrb() {
+      orbs.push({
+        x: Math.random() * (canvas.width - 36) + 18,
+        y: -20,
+        r: 12,
+        vy: Math.random() * 80 + 140 + speedBoost * 0.6
+      });
+    }
+
+    function drawShip() {
+      ctx.save();
+      ctx.translate(ship.x, ship.y);
+
+      // لهب المحرك
+      const flameH = 12 + Math.random() * 10;
+      ctx.fillStyle = "#ff7b00";
+      ctx.beginPath();
+      ctx.moveTo(-8, ship.h * 0.45);
+      ctx.lineTo(0, ship.h * 0.45 + flameH);
+      ctx.lineTo(8, ship.h * 0.45);
+      ctx.closePath();
+      ctx.fill();
+
+      // جسم المركبة
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(0, -ship.h * 0.5);
+      ctx.lineTo(ship.w * 0.48, ship.h * 0.45);
+      ctx.lineTo(0, ship.h * 0.25);
+      ctx.lineTo(-ship.w * 0.48, ship.h * 0.45);
+      ctx.closePath();
+      ctx.fill();
+
+      // قمرة القيادة
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(0, -2, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawAsteroid(a) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.rot);
+      ctx.fillStyle = "#64748b";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sides = 7;
+      for (let i = 0; i < sides; i++) {
+        const ang = (i / sides) * Math.PI * 2;
+        const rad = a.r * (i % 2 === 0 ? 1 : 0.78);
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawOrb(o) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.fillStyle = "#34d399";
+      ctx.shadowColor = "#34d399";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    let lastTime = 0;
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // خلفية النجوم
+      ctx.fillStyle = "#ffffff";
+      for (const st of stars) {
+        st.y += st.s * dt;
+        if (st.y > canvas.height) {
+          st.y = -4;
+          st.x = Math.random() * canvas.width;
+        }
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      speedBoost = Math.min(240, score * 1.5);
+
+      // حركة المركبة بالأسهم
+      if (keys.left) ship.x -= ship.speed * dt;
+      if (keys.right) ship.x += ship.speed * dt;
+      ship.x = Math.max(ship.w * 0.55, Math.min(canvas.width - ship.w * 0.55, ship.x));
+
+      // توليد الكويكبات والطاقة
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnAsteroid();
+        spawnTimer = Math.max(0.32, 0.85 - speedBoost / 350);
+      }
+
+      orbTimer -= dt;
+      if (orbTimer <= 0) {
+        spawnOrb();
+        orbTimer = Math.random() * 1.1 + 1.1;
+      }
+
+      // تحديث الكويكبات وفحص التصادم
+      for (let i = asteroids.length - 1; i >= 0; i--) {
+        const a = asteroids[i];
+        a.y += a.vy * dt;
+        a.x += a.vx * dt;
+        a.rot += a.vr * dt;
+        if (a.x < a.r) { a.x = a.r; a.vx *= -1; }
+        if (a.x > canvas.width - a.r) { a.x = canvas.width - a.r; a.vx *= -1; }
+
+        drawAsteroid(a);
+
+        const dx = a.x - ship.x;
+        const dy = a.y - ship.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < a.r + ship.w * 0.36) {
+          gameOver();
+          return;
+        }
+
+        if (a.y - a.r > canvas.height + 20) {
+          asteroids.splice(i, 1);
+        }
+      }
+
+      // تحديث بلورات الطاقة
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const o = orbs[i];
+        o.y += o.vy * dt;
+        drawOrb(o);
+
+        const dx = o.x - ship.x;
+        const dy = o.y - ship.y;
+        if (Math.hypot(dx, dy) < o.r + ship.w * 0.45) {
+          score += 10;
+          scoreEl.textContent = String(score);
+          orbs.splice(i, 1);
+          continue;
+        }
+
+        if (o.y - o.r > canvas.height + 20) {
+          orbs.splice(i, 1);
+        }
+      }
+
+      drawShip();
+
+      if (running) {
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    });
+
+    function updatePointerX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      ship.x = (clientX - rect.left) * scaleX;
+      ship.x = Math.max(ship.w * 0.55, Math.min(canvas.width - ship.w * 0.55, ship.x));
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!running) return;
+      updatePointerX(e.clientX);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!running || e.buttons === 0 && e.pointerType === "mouse") return;
+      if (e.pointerType === "touch" || e.buttons > 0) {
+        updatePointerX(e.clientX);
+      }
+    });
+
+    startBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
