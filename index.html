@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>بوابة ألعاب GUA-Cod | العب مباشرة</title>
+  <style>
+    :root {
+      --bg-main: #0b1120;
+      --bg-card: #162033;
+      --bg-card-hover: #1e2b45;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* الشريط العلوي */
+    header {
+      background: rgba(11, 17, 32, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 24px;
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .logo span.badge {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+    }
+
+    .search-box {
+      flex: 1;
+      max-width: 340px;
+      min-width: 200px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    /* القسم الترحيبي */
+    .hero {
+      max-width: 1100px;
+      margin: 32px auto 16px;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      background: linear-gradient(to left, #fff, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* أزرار التصنيف */
+    .filters {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 0 24px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+
+    /* شبكة الألعاب */
+    main {
+      flex: 1;
+      max-width: 1100px;
+      width: 100%;
+      margin: 10px auto 50px;
+      padding: 0 24px;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 22px;
+    }
+
+    .game-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-5px);
+      background: var(--bg-card-hover);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .game-cover {
+      height: 165px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4.5rem;
+      position: relative;
+    }
+
+    .tag-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(11, 17, 32, 0.75);
+      backdrop-filter: blur(6px);
+      color: var(--accent-hover);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .game-info {
+      padding: 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .game-info h3 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    .game-info p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .play-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--accent);
+      color: #0b1120;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 12px;
+      border-radius: 12px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .play-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .play-btn:active {
+      transform: scale(0.98);
+    }
+
+    .play-btn.disabled {
+      background: #28354d;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <a href="#" class="logo">
+        <span class="badge">🎮</span>
+        <span>ألعاب GUA-Cod</span>
+      </a>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ابحث عن لعبة..." oninput="renderGames()" />
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>عالم الألعاب السريعة على المتصفح</h1>
+    <p>اختر لعبتك المفضلة وابدأ اللعب فوراً بدون تحميل على الآيباد أو الجوال أو الكمبيوتر.</p>
+  </section>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="setCategory('all', this)">الكل</button>
+    <button class="filter-btn" onclick="setCategory('مغامرات', this)">مغامرات</button>
+    <button class="filter-btn" onclick="setCategory('أكشن', this)">أكشن</button>
+    <button class="filter-btn" onclick="setCategory('ألغاز', this)">ألغاز</button>
+  </div>
+
+  <main>
+    <div class="games-grid" id="gamesGrid"></div>
+  </main>
+
+  <footer>
+    تم التطوير بواسطة GUA-Cod &copy; 2026 — جميع الألعاب تعمل مباشرة على المتصفح
+  </footer>
+
+  <script>
+    // ========================================================
+    // قائمة الألعاب: لإضافة أي لعبة جديدة، انسخ كتلة جديدة هنا
+    // ========================================================
+    const GAMES = [
+      {
+        title: "مغامرة الكنز وقبعة القش",
+        description: "أبحر بسفينة الشمس، اجمع الكنوز وقبعات القش وتجنب العوائق في مغامرة بحرية ممتعة.",
+        category: "مغامرات",
+        icon: "🏴‍☠️",
+        gradient: "linear-gradient(135deg, #0284c7, #1e3a8a)",
+        url: "straw-hat.html", // رابط ملف اللعبة داخل نفس المستودع
+        available: true
+      },
+      {
+        title: "لعبة الفضاء (قريباً)",
+        description: "قُد مركبتك الفضائية وسط الكويكبات واجمع الطاقة لتحقيق أعلى رقم قياسي.",
+        category: "أكشن",
+        icon: "🚀",
+        gradient: "linear-gradient(135deg, #7c3aed, #311042)",
+        url: "#",
+        available: false
+      },
+      {
+        title: "تحدي الذكاء والألغاز (قريباً)",
+        description: "رتب القطع وحل الألغاز الذكية في أسرع وقت ممكن.",
+        category: "ألغاز",
+        icon: "🧩",
+        gradient: "linear-gradient(135deg, #059669, #064e3b)",
+        url: "#",
+        available: false
+      }
+    ];
+
+    let currentCategory = "all";
+
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderGames();
+    }
+
+    function renderGames() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("gamesGrid");
+      grid.innerHTML = "";
+
+      const filtered = GAMES.filter(game => {
+        const matchCat = currentCategory === "all" || game.category === currentCategory;
+        const matchText = game.title.toLowerCase().includes(query) || game.description.toLowerCase().includes(query);
+        return matchCat && matchText;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#94a3b8; padding:40px;">لا توجد ألعاب مطابقة لبحثك حالياً.</p>`;
+        return;
+      }
+
+      filtered.forEach(game => {
+        const card = document.createElement("div");
+        card.className = "game-card";
+        card.innerHTML = `
+          <div class="game-cover" style="background: ${game.gradient};">
+            <span class="tag-badge">${game.category}</span>
+            <span>${game.icon}</span>
+          </div>
+          <div class="game-info">
+            <div>
+              <h3>${game.title}</h3>
+              <p>${game.description}</p>
+            </div>
+            <a href="${game.url}" class="play-btn ${game.available ? '' : 'disabled'}">
+              ${game.available ? '▶ العب الآن' : '⏳ قريباً'}
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    renderGames();
+  </script>
+</body>
+</html>
