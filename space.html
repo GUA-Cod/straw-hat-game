@@ -5,53 +5,66 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>لعبة الفضاء — بوابة GUA-Cod</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      background: #070916;
-      color: #f4f7ff;
+      background: radial-gradient(circle at top, #121836 0%, #060813 75%);
+      color: #f8fafc;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      overflow: hidden;
+      padding: 10px;
+      gap: 10px;
     }
     .hud {
-      width: min(94vw, 520px);
+      width: min(96vw, 520px);
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
     }
     .stat {
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 6px 12px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 6px 10px;
       border-radius: 10px;
     }
-    .back-link {
-      color: #ffd166;
-      text-decoration: none;
-      background: rgba(255, 209, 102, 0.12);
-      border: 1px solid rgba(255, 209, 102, 0.35);
-      padding: 6px 12px;
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 6px 10px;
       border-radius: 10px;
       font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .back-link {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.12);
     }
     .stage-wrap {
       position: relative;
-      width: min(94vw, 520px);
-      height: min(72vh, 640px);
-      border-radius: 16px;
+      width: min(96vw, 520px);
+      height: min(64vh, 580px);
+      border-radius: 18px;
       overflow: hidden;
-      border: 1px solid rgba(120, 160, 255, 0.25);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      background: #090d22;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7);
+      background: #060918;
     }
     canvas {
       display: block;
@@ -62,97 +75,256 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(7, 9, 22, 0.82);
-      backdrop-filter: blur(4px);
+      background: rgba(6, 9, 24, 0.86);
+      backdrop-filter: blur(5px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
-      gap: 14px;
+      padding: 22px;
+      gap: 12px;
     }
     .overlay.hidden { display: none; }
-    .overlay h1 { margin: 0; font-size: 26px; color: #ffd166; }
-    .overlay p { margin: 0; max-width: 340px; line-height: 1.6; color: #cbd5f5; font-size: 14px; }
-    button.btn {
-      background: linear-gradient(135deg, #ff9f1c, #ff6b00);
-      color: #0b0d17;
+    .overlay h1 { margin: 0; font-size: 26px; color: #fbbf24; }
+    .overlay p { margin: 0; max-width: 350px; line-height: 1.65; color: #cbd5e1; font-size: 14px; }
+    button.start-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #090d16;
       border: none;
       border-radius: 12px;
-      padding: 12px 26px;
+      padding: 12px 28px;
       font-size: 16px;
       font-weight: 800;
       cursor: pointer;
+      margin-top: 4px;
+    }
+    .touch-pad {
+      width: min(96vw, 520px);
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 8px;
+    }
+    .pad-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 12px 8px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pad-btn:active { transform: scale(0.97); background: rgba(51, 65, 85, 0.95); }
+    .fire-btn {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.35), rgba(245, 158, 11, 0.35));
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fde68a;
     }
   </style>
 </head>
 <body>
   <div class="hud">
-    <a class="back-link" href="./">← البوابة</a>
-    <div class="stat">الطاقة: <span id="score">0</span></div>
+    <div class="stat">النقاط: <span id="score">0</span></div>
+    <div class="stat">المستوى: <span id="level">1</span></div>
     <div class="stat">الأعلى: <span id="best">0</span></div>
+    <div class="hud-actions">
+      <button id="muteBtn" class="pill-btn" title="الصوت">🔊</button>
+      <a class="pill-btn back-link" href="./">← البوابة</a>
+    </div>
   </div>
 
   <div class="stage-wrap">
-    <canvas id="game" width="520" height="640"></canvas>
+    <canvas id="game" width="520" height="580"></canvas>
     <div id="overlay" class="overlay">
-      <h1>🚀 لعبة الفضاء</h1>
-      <p>حرك مركبتك يميناً ويساراً لتفادي الكويكبات وجمع بلورات الطاقة. اسحب بإصبعك أو استخدم الأسهم.</p>
-      <button id="startBtn" class="btn">ابدأ الرحلة</button>
+      <h1>🚀 حارس المجرة</h1>
+      <p>فجّر الكويكبات بالليزر، واجمع بلورات الطاقة والدرع، وتفادَ الاصطدام. استخدم الأسهم وSpace أو أزرار اللمس.</p>
+      <button id="startBtn" class="start-btn">ابدأ المعركة</button>
     </div>
+  </div>
+
+  <div class="touch-pad">
+    <button id="leftBtn" class="pad-btn">◀ يسار</button>
+    <button id="fireBtn" class="pad-btn fire-btn">🔥 إطلاق</button>
+    <button id="rightBtn" class="pad-btn">يمين ▶</button>
   </div>
 
   <script>
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
     const scoreEl = document.getElementById("score");
+    const levelEl = document.getElementById("level");
     const bestEl = document.getElementById("best");
     const overlay = document.getElementById("overlay");
     const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const leftBtn = document.getElementById("leftBtn");
+    const rightBtn = document.getElementById("rightBtn");
+    const fireBtn = document.getElementById("fireBtn");
 
-    const BEST_KEY = "gua_cod_space_best_v1";
+    // ===== نظام الصوت المدمج (Web Audio API) =====
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureAudio() {
+      if (muted) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playLaserSound() {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      const now = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const gain = ctxA.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(170, now + 0.11);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(ctxA.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    }
+
+    function playExplosionSound(big = false) {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      const now = ctxA.currentTime;
+      const dur = big ? 0.34 : 0.18;
+      const bufferSize = Math.floor(ctxA.sampleRate * dur);
+      const buffer = ctxA.createBuffer(1, bufferSize, ctxA.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.6);
+      }
+      const noise = ctxA.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctxA.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(big ? 420 : 680, now);
+      filter.frequency.exponentialRampToValueAtTime(75, now + dur);
+
+      const gain = ctxA.createGain();
+      gain.gain.setValueAtTime(big ? 0.24 : 0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctxA.destination);
+      noise.start(now);
+      noise.stop(now + dur);
+    }
+
+    function playPickupSound(isShield = false) {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      const now = ctxA.currentTime;
+      const notes = isShield ? [440, 587, 784] : [523, 784];
+      notes.forEach((freq, idx) => {
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+        gain.gain.setValueAtTime(0.1, now + idx * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.12);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now + idx * 0.055);
+        osc.stop(now + idx * 0.055 + 0.12);
+      });
+    }
+
+    function playGameOverSound() {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      const now = ctxA.currentTime;
+      const notes = [330, 262, 196, 131];
+      notes.forEach((freq, idx) => {
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.09, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.18);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.18);
+      });
+    }
+
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+      if (!muted) ensureAudio();
+    });
+
+    // ===== حالة اللعبة =====
+    const BEST_KEY = "gua_cod_space_v2_best";
     let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
     bestEl.textContent = bestScore;
 
-    const keys = { left: false, right: false };
+    const ctrl = { left: false, right: false, fire: false };
     let running = false;
     let score = 0;
-    let speedBoost = 0;
+    let level = 1;
+    let shieldTimer = 0;
+    let fireCooldown = 0;
     let spawnTimer = 0;
-    let orbTimer = 0;
+    let pickupTimer = 0;
+    let shakeTimer = 0;
     let rafId = null;
+    let lastTime = 0;
 
     const ship = {
       x: canvas.width / 2,
-      y: canvas.height - 70,
-      w: 42,
+      y: canvas.height - 64,
+      w: 44,
       h: 48,
-      speed: 390
+      speed: 410
     };
 
-    const stars = Array.from({ length: 65 }, () => ({
+    const stars = Array.from({ length: 80 }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      r: Math.random() * 1.8 + 0.6,
-      s: Math.random() * 60 + 30
+      r: Math.random() * 1.9 + 0.5,
+      s: Math.random() * 85 + 35
     }));
 
+    let lasers = [];
     let asteroids = [];
-    let orbs = [];
+    let pickups = [];
+    let particles = [];
 
     function resetGame() {
       score = 0;
-      speedBoost = 0;
-      spawnTimer = 0;
-      orbTimer = 0;
+      level = 1;
+      shieldTimer = 0;
+      fireCooldown = 0;
+      spawnTimer = 0.2;
+      pickupTimer = 2.5;
+      shakeTimer = 0;
+      lasers = [];
       asteroids = [];
-      orbs = [];
+      pickups = [];
+      particles = [];
       ship.x = canvas.width / 2;
       scoreEl.textContent = "0";
+      levelEl.textContent = "1";
     }
 
     function startGame() {
+      ensureAudio();
       resetGame();
       overlay.classList.add("hidden");
       running = true;
@@ -164,36 +336,64 @@
     function gameOver() {
       running = false;
       cancelAnimationFrame(rafId);
+      playGameOverSound();
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem(BEST_KEY, String(bestScore));
         bestEl.textContent = bestScore;
       }
       overlay.querySelector("h1").textContent = "💥 انتهت الرحلة";
-      overlay.querySelector("p").textContent = `جمعت ${score} نقطة طاقة. هل تريد محاولة أخرى لتحطيم رقمك؟`;
+      overlay.querySelector("p").textContent = `جمعت ${score} نقطة في المستوى ${level}. هل أنت مستعد لمحاولة أقوى؟`;
       startBtn.textContent = "العب مرة أخرى";
       overlay.classList.remove("hidden");
     }
 
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = Math.random() * 180 + 40;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: Math.random() * 0.35 + 0.2,
+          maxLife: 0.55,
+          r: Math.random() * 3 + 1.5,
+          color
+        });
+      }
+    }
+
+    function shootLaser() {
+      if (fireCooldown > 0) return;
+      fireCooldown = 0.22;
+      lasers.push({ x: ship.x, y: ship.y - ship.h * 0.52, vy: -580 });
+      playLaserSound();
+    }
+
     function spawnAsteroid() {
-      const r = Math.random() * 16 + 15;
+      const large = Math.random() < 0.32;
+      const r = large ? 28 : Math.random() * 9 + 15;
       asteroids.push({
         x: Math.random() * (canvas.width - r * 2) + r,
-        y: -r - 10,
+        y: -r - 12,
         r,
-        vy: Math.random() * 120 + 165 + speedBoost,
-        vx: (Math.random() - 0.5) * 60,
+        hp: large ? 2 : 1,
+        vy: (Math.random() * 95 + 145) + (level - 1) * 28,
+        vx: (Math.random() - 0.5) * (55 + level * 12),
         rot: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 3
+        vr: (Math.random() - 0.5) * 3.5
       });
     }
 
-    function spawnOrb() {
-      orbs.push({
-        x: Math.random() * (canvas.width - 36) + 18,
+    function spawnPickup() {
+      const type = Math.random() < 0.28 ? "shield" : "energy";
+      pickups.push({
+        x: Math.random() * (canvas.width - 40) + 20,
         y: -20,
-        r: 12,
-        vy: Math.random() * 80 + 140 + speedBoost * 0.6
+        r: 13,
+        type,
+        vy: 145
       });
     }
 
@@ -201,30 +401,37 @@
       ctx.save();
       ctx.translate(ship.x, ship.y);
 
-      // لهب المحرك
-      const flameH = 12 + Math.random() * 10;
-      ctx.fillStyle = "#ff7b00";
+      if (shieldTimer > 0) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+        ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      const flameLen = 12 + Math.random() * 12;
+      ctx.fillStyle = "#f97316";
       ctx.beginPath();
       ctx.moveTo(-8, ship.h * 0.45);
-      ctx.lineTo(0, ship.h * 0.45 + flameH);
+      ctx.lineTo(0, ship.h * 0.45 + flameLen);
       ctx.lineTo(8, ship.h * 0.45);
       ctx.closePath();
       ctx.fill();
 
-      // جسم المركبة
-      ctx.fillStyle = "#e2e8f0";
+      ctx.fillStyle = "#f1f5f9";
       ctx.beginPath();
-      ctx.moveTo(0, -ship.h * 0.5);
-      ctx.lineTo(ship.w * 0.48, ship.h * 0.45);
-      ctx.lineTo(0, ship.h * 0.25);
-      ctx.lineTo(-ship.w * 0.48, ship.h * 0.45);
+      ctx.moveTo(0, -ship.h * 0.52);
+      ctx.lineTo(ship.w * 0.48, ship.h * 0.44);
+      ctx.lineTo(0, ship.h * 0.24);
+      ctx.lineTo(-ship.w * 0.48, ship.h * 0.44);
       ctx.closePath();
       ctx.fill();
 
-      // قمرة القيادة
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath();
-      ctx.arc(0, -2, 7, 0, Math.PI * 2);
+      ctx.arc(0, -1, 7.5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
@@ -234,14 +441,14 @@
       ctx.save();
       ctx.translate(a.x, a.y);
       ctx.rotate(a.rot);
-      ctx.fillStyle = "#64748b";
-      ctx.strokeStyle = "#94a3b8";
+      ctx.fillStyle = a.hp > 1 ? "#7c5c4a" : "#64748b";
+      ctx.strokeStyle = a.hp > 1 ? "#fdba74" : "#94a3b8";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      const sides = 7;
+      const sides = 8;
       for (let i = 0; i < sides; i++) {
         const ang = (i / sides) * Math.PI * 2;
-        const rad = a.r * (i % 2 === 0 ? 1 : 0.78);
+        const rad = a.r * (i % 2 === 0 ? 1 : 0.76);
         const px = Math.cos(ang) * rad;
         const py = Math.sin(ang) * rad;
         if (i === 0) ctx.moveTo(px, py);
@@ -253,61 +460,68 @@
       ctx.restore();
     }
 
-    function drawOrb(o) {
-      ctx.save();
-      ctx.translate(o.x, o.y);
-      ctx.fillStyle = "#34d399";
-      ctx.shadowColor = "#34d399";
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(0, 0, o.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    let lastTime = 0;
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      level = Math.floor(score / 120) + 1;
+      levelEl.textContent = String(level);
+      if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+      if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
 
-      // خلفية النجوم
-      ctx.fillStyle = "#ffffff";
+      ctx.save();
+      if (shakeTimer > 0) {
+        const mag = shakeTimer * 24;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
+
       for (const st of stars) {
-        st.y += st.s * dt;
+        st.y += (st.s + level * 14) * dt;
         if (st.y > canvas.height) {
           st.y = -4;
           st.x = Math.random() * canvas.width;
         }
-        ctx.globalAlpha = 0.65;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
 
-      speedBoost = Math.min(240, score * 1.5);
-
-      // حركة المركبة بالأسهم
-      if (keys.left) ship.x -= ship.speed * dt;
-      if (keys.right) ship.x += ship.speed * dt;
+      if (ctrl.left) ship.x -= ship.speed * dt;
+      if (ctrl.right) ship.x += ship.speed * dt;
       ship.x = Math.max(ship.w * 0.55, Math.min(canvas.width - ship.w * 0.55, ship.x));
+      if (ctrl.fire) shootLaser();
 
-      // توليد الكويكبات والطاقة
+      // الليزر
+      ctx.fillStyle = "#facc15";
+      ctx.shadowColor = "#facc15";
+      ctx.shadowBlur = 10;
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        l.y += l.vy * dt;
+        ctx.fillRect(l.x - 2.5, l.y - 12, 5, 16);
+        if (l.y < -20) lasers.splice(i, 1);
+      }
+      ctx.shadowBlur = 0;
+
+      // توليد الكويكبات
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawnAsteroid();
-        spawnTimer = Math.max(0.32, 0.85 - speedBoost / 350);
+        spawnTimer = Math.max(0.28, 0.85 - (level - 1) * 0.06);
       }
 
-      orbTimer -= dt;
-      if (orbTimer <= 0) {
-        spawnOrb();
-        orbTimer = Math.random() * 1.1 + 1.1;
+      // توليد الطاقة والدرع
+      pickupTimer -= dt;
+      if (pickupTimer <= 0) {
+        spawnPickup();
+        pickupTimer = Math.random() * 1.4 + 1.5;
       }
 
-      // تحديث الكويكبات وفحص التصادم
+      // الكويكبات والتصادم
       for (let i = asteroids.length - 1; i >= 0; i--) {
         const a = asteroids[i];
         a.y += a.vy * dt;
@@ -316,42 +530,103 @@
         if (a.x < a.r) { a.x = a.r; a.vx *= -1; }
         if (a.x > canvas.width - a.r) { a.x = canvas.width - a.r; a.vx *= -1; }
 
+        let destroyed = false;
+        for (let j = lasers.length - 1; j >= 0; j--) {
+          const l = lasers[j];
+          if (Math.hypot(a.x - l.x, a.y - l.y) < a.r + 6) {
+            lasers.splice(j, 1);
+            a.hp -= 1;
+            spawnParticles(l.x, l.y, "#fde047", 6);
+            if (a.hp <= 0) {
+              score += a.r > 24 ? 25 : 15;
+              scoreEl.textContent = String(score);
+              spawnParticles(a.x, a.y, "#fb923c", 16);
+              playExplosionSound(a.r > 24);
+              asteroids.splice(i, 1);
+              destroyed = true;
+            }
+            break;
+          }
+        }
+        if (destroyed) continue;
+
         drawAsteroid(a);
 
-        const dx = a.x - ship.x;
-        const dy = a.y - ship.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < a.r + ship.w * 0.36) {
+        if (Math.hypot(a.x - ship.x, a.y - ship.y) < a.r + ship.w * 0.36) {
+          if (shieldTimer > 0) {
+            spawnParticles(a.x, a.y, "#38bdf8", 14);
+            playExplosionSound(false);
+            asteroids.splice(i, 1);
+            continue;
+          }
+          shakeTimer = 0.25;
+          spawnParticles(ship.x, ship.y, "#ef4444", 24);
+          ctx.restore();
           gameOver();
           return;
         }
 
-        if (a.y - a.r > canvas.height + 20) {
+        if (a.y - a.r > canvas.height + 24) {
           asteroids.splice(i, 1);
         }
       }
 
-      // تحديث بلورات الطاقة
-      for (let i = orbs.length - 1; i >= 0; i--) {
-        const o = orbs[i];
-        o.y += o.vy * dt;
-        drawOrb(o);
+      // التقاط الطاقة والدرع
+      for (let i = pickups.length - 1; i >= 0; i--) {
+        const p = pickups[i];
+        p.y += p.vy * dt;
 
-        const dx = o.x - ship.x;
-        const dy = o.y - ship.y;
-        if (Math.hypot(dx, dy) < o.r + ship.w * 0.45) {
-          score += 10;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = p.type === "shield" ? "#38bdf8" : "#34d399";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (Math.hypot(p.x - ship.x, p.y - ship.y) < p.r + ship.w * 0.45) {
+          if (p.type === "shield") {
+            shieldTimer = 6;
+            score += 15;
+            playPickupSound(true);
+            spawnParticles(p.x, p.y, "#38bdf8", 12);
+          } else {
+            score += 20;
+            playPickupSound(false);
+            spawnParticles(p.x, p.y, "#34d399", 12);
+          }
           scoreEl.textContent = String(score);
-          orbs.splice(i, 1);
+          pickups.splice(i, 1);
           continue;
         }
 
-        if (o.y - o.r > canvas.height + 20) {
-          orbs.splice(i, 1);
+        if (p.y - p.r > canvas.height + 20) {
+          pickups.splice(i, 1);
         }
       }
 
+      // الجسيمات
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
       drawShip();
+      ctx.restore();
 
       if (running) {
         rafId = requestAnimationFrame(loop);
@@ -359,13 +634,32 @@
     }
 
     window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") ctrl.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") ctrl.right = true;
+      if (e.code === "Space") {
+        if (running) e.preventDefault();
+        ctrl.fire = true;
+      }
     });
     window.addEventListener("keyup", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") ctrl.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") ctrl.right = false;
+      if (e.code === "Space") ctrl.fire = false;
     });
+
+    function bindHold(btn, key) {
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        ensureAudio();
+        ctrl[key] = true;
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => {
+        btn.addEventListener(ev, () => { ctrl[key] = false; });
+      });
+    }
+    bindHold(leftBtn, "left");
+    bindHold(rightBtn, "right");
+    bindHold(fireBtn, "fire");
 
     function updatePointerX(clientX) {
       const rect = canvas.getBoundingClientRect();
@@ -376,10 +670,11 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       if (!running) return;
+      ensureAudio();
       updatePointerX(e.clientX);
     });
     canvas.addEventListener("pointermove", (e) => {
-      if (!running || e.buttons === 0 && e.pointerType === "mouse") return;
+      if (!running) return;
       if (e.pointerType === "touch" || e.buttons > 0) {
         updatePointerX(e.clientX);
       }
