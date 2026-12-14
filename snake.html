@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة الثعبان — بوابة GUA-Cod</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #10241c 0%, #060b09 78%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 10px;
+      gap: 10px;
+    }
+    .hud {
+      width: min(96vw, 480px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(134, 239, 172, 0.22);
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(134, 239, 172, 0.25);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .back-link {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(251, 191, 36, 0.12);
+    }
+    .stage-wrap {
+      position: relative;
+      width: min(96vw, 480px);
+      aspect-ratio: 1 / 1;
+      max-height: 62vh;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7);
+      background: #08120e;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 11, 9, 0.86);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22px;
+      gap: 12px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h1 { margin: 0; font-size: 26px; color: #34d399; }
+    .overlay p { margin: 0; max-width: 330px; line-height: 1.65; color: #cbd5e1; font-size: 14px; }
+    button.start-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #04110b;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .dpad {
+      width: min(96vw, 300px);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .dpad-btn {
+      background: rgba(20, 38, 30, 0.9);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: #ecfdf5;
+      border-radius: 12px;
+      padding: 11px 6px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .dpad-btn:active { transform: scale(0.96); background: rgba(16, 185, 129, 0.35); }
+    .empty-cell { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="stat">النقاط: <span id="score">0</span></div>
+    <div class="stat">السرعة: <span id="speed">1</span></div>
+    <div class="stat">الأعلى: <span id="best">0</span></div>
+    <div class="hud-actions">
+      <button id="muteBtn" class="pill-btn" title="الصوت">🔊</button>
+      <a class="pill-btn back-link" href="./">← البوابة</a>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="game" width="480" height="480"></canvas>
+    <div id="overlay" class="overlay">
+      <h1>🐍 لعبة الثعبان</h1>
+      <p>اجمع الفاكهة لتكبير الثعبان وزيادة نقاطك، وتجنّب الاصطدام بالجدران أو بنفسك. استخدم الأسهم أو السحب أو الأزرار.</p>
+      <button id="startBtn" class="start-btn">ابدأ اللعب</button>
+    </div>
+  </div>
+
+  <div class="dpad">
+    <span class="empty-cell"></span>
+    <button id="upBtn" class="dpad-btn">▲</button>
+    <span class="empty-cell"></span>
+    <button id="leftBtn" class="dpad-btn">◀</button>
+    <button id="downBtn" class="dpad-btn">▼</button>
+    <button id="rightBtn" class="dpad-btn">▶</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const speedEl = document.getElementById("speed");
+    const bestEl = document.getElementById("best");
+    const overlay = document.getElementById("overlay");
+    const startBtn = document.getElementById("startBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    const GRID = 20;
+    const CELL = canvas.width / GRID;
+    const BEST_KEY = "gua_cod_snake_best_v1";
+
+    // ===== المؤثرات الصوتية (Web Audio API) =====
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureAudio() {
+      if (muted) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playEatSound(levelUp = false) {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      const now = ctxA.currentTime;
+      const notes = levelUp ? [523, 659, 784, 1046] : [587, 880];
+      notes.forEach((freq, idx) => {
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+        gain.gain.setValueAtTime(0.11, now + idx * 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.11);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now + idx * 0.05);
+        osc.stop(now + idx * 0.05 + 0.11);
+      });
+    }
+
+    function playCrashSound() {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      const now = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const gain = ctxA.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(58, now + 0.35);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain);
+      gain.connect(ctxA.destination);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "🔇" : "🔊";
+      if (!muted) ensureAudio();
+    });
+
+    // ===== حالة اللعبة =====
+    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+    bestEl.textContent = bestScore;
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let dirQueue = [];
+    let food = { x: 14, y: 10 };
+    let score = 0;
+    let speedLevel = 1;
+    let running = false;
+    let stepTimer = 0;
+    let lastTime = 0;
+    let rafId = null;
+
+    function randomFood() {
+      const occupied = new Set(snake.map(s => `${s.x},${s.y}`));
+      const free = [];
+      for (let x = 0; x < GRID; x++) {
+        for (let y = 0; y < GRID; y++) {
+          if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+        }
+      }
+      if (!free.length) return { x: 0, y: 0 };
+      return free[Math.floor(Math.random() * free.length)];
+    }
+
+    function resetGame() {
+      snake = [
+        { x: 10, y: 10 },
+        { x: 9, y: 10 },
+        { x: 8, y: 10 }
+      ];
+      dir = { x: 1, y: 0 };
+      dirQueue = [];
+      score = 0;
+      speedLevel = 1;
+      stepTimer = 0;
+      food = randomFood();
+      scoreEl.textContent = "0";
+      speedEl.textContent = "1";
+    }
+
+    function startGame() {
+      ensureAudio();
+      resetGame();
+      overlay.classList.add("hidden");
+      running = true;
+      lastTime = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      playCrashSound();
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        bestEl.textContent = bestScore;
+      }
+      overlay.querySelector("h1").textContent = "🐍 اصطدام!";
+      overlay.querySelector("p").textContent = `حققت ${score} نقطة وطول ${snake.length}. جرّب مرة أخرى لتسجيل رقم جديد!`;
+      startBtn.textContent = "العب مرة أخرى";
+      overlay.classList.remove("hidden");
+    }
+
+    function queueDir(nx, ny) {
+      if (!running) return;
+      const last = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+      if (nx === -last.x && ny === -last.y) return;
+      if (nx === last.x && ny === last.y) return;
+      if (dirQueue.length < 2) dirQueue.push({ x: nx, y: ny });
+    }
+
+    function step() {
+      if (dirQueue.length) dir = dirQueue.shift();
+      const head = snake[0];
+      const next = { x: head.x + dir.x, y: head.y + dir.y };
+
+      if (next.x < 0 || next.x >= GRID || next.y < 0 || next.y >= GRID) {
+        gameOver();
+        return;
+      }
+
+      const willEat = next.x === food.x && next.y === food.y;
+      const bodyToCheck = willEat ? snake : snake.slice(0, -1);
+      if (bodyToCheck.some(seg => seg.x === next.x && seg.y === next.y)) {
+        gameOver();
+        return;
+      }
+
+      snake.unshift(next);
+      if (willEat) {
+        const prevLevel = speedLevel;
+        score += 10;
+        speedLevel = Math.min(12, Math.floor(score / 50) + 1);
+        scoreEl.textContent = String(score);
+        speedEl.textContent = String(speedLevel);
+        playEatSound(speedLevel > prevLevel);
+        food = randomFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = "#08120e";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // شبكة خفيفة
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.06)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < GRID; i++) {
+        const p = i * CELL;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, p);
+        ctx.lineTo(canvas.width, p);
+        ctx.stroke();
+      }
+
+      // الطعام
+      ctx.save();
+      ctx.fillStyle = "#f43f5e";
+      ctx.shadowColor = "#f43f5e";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc((food.x + 0.5) * CELL, (food.y + 0.5) * CELL, CELL * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // الثعبان
+      snake.forEach((seg, idx) => {
+        const isHead = idx === 0;
+        ctx.fillStyle = isHead ? "#34d399" : `rgba(16, 185, 129, ${Math.max(0.45, 0.95 - idx * 0.025)})`;
+        ctx.beginPath();
+        ctx.roundRect(seg.x * CELL + 1.5, seg.y * CELL + 1.5, CELL - 3, CELL - 3, isHead ? 7 : 5);
+        ctx.fill();
+      });
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const interval = Math.max(0.075, 0.175 - (speedLevel - 1) * 0.01);
+      stepTimer += dt;
+      while (stepTimer >= interval && running) {
+        stepTimer -= interval;
+        step();
+      }
+
+      if (running) {
+        draw();
+        rafId = requestAnimationFrame(loop);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key) && running) {
+        e.preventDefault();
+      }
+      ensureAudio();
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") queueDir(0, -1);
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") queueDir(0, 1);
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") queueDir(-1, 0);
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") queueDir(1, 0);
+    });
+
+    document.getElementById("upBtn").addEventListener("pointerdown", () => { ensureAudio(); queueDir(0, -1); });
+    document.getElementById("downBtn").addEventListener("pointerdown", () => { ensureAudio(); queueDir(0, 1); });
+    document.getElementById("leftBtn").addEventListener("pointerdown", () => { ensureAudio(); queueDir(-1, 0); });
+    document.getElementById("rightBtn").addEventListener("pointerdown", () => { ensureAudio(); queueDir(1, 0); });
+
+    let touchStart = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      ensureAudio();
+      touchStart = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!touchStart || !running) return;
+      const dx = e.clientX - touchStart.x;
+      const dy = e.clientY - touchStart.y;
+      if (Math.hypot(dx, dy) > 24) {
+        if (Math.abs(dx) > Math.abs(dy)) queueDir(dx > 0 ? 1 : -1, 0);
+        else queueDir(0, dy > 0 ? 1 : -1);
+        touchStart = { x: e.clientX, y: e.clientY };
+      }
+    });
+    canvas.addEventListener("pointerup", () => { touchStart = null; });
+
+    startBtn.addEventListener("click", startGame);
+    resetGame();
+    draw();
+  </script>
+</body>
+</html>
