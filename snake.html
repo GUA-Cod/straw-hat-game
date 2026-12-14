@@ -373,7 +373,7 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const interval = Math.max(0.075, 0.175 - (speedLevel - 1) * 0.01);
+      const interval = Math.max(0.11, 0.22 - (speedLevel - 1) * 0.01);
       stepTimer += dt;
       while (stepTimer >= interval && running) {
         stepTimer -= interval;
