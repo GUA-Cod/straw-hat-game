@@ -157,14 +157,14 @@
 
     .games-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
 
     .game-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -178,29 +178,29 @@
     }
 
     .game-cover {
-      height: 165px;
+      height: 115px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 4.5rem;
+      font-size: 3.1rem;
       position: relative;
     }
 
     .tag-badge {
       position: absolute;
-      top: 12px;
-      right: 12px;
+      top: 8px;
+      right: 8px;
       background: rgba(11, 17, 32, 0.75);
       backdrop-filter: blur(6px);
       color: var(--accent-hover);
-      padding: 4px 12px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       font-weight: 700;
     }
 
     .game-info {
-      padding: 18px;
+      padding: 12px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -208,15 +208,15 @@
     }
 
     .game-info h3 {
-      font-size: 1.2rem;
-      margin-bottom: 8px;
+      font-size: 0.98rem;
+      margin-bottom: 6px;
     }
 
     .game-info p {
       color: var(--text-muted);
-      font-size: 0.92rem;
-      line-height: 1.5;
-      margin-bottom: 18px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      margin-bottom: 12px;
     }
 
     .play-btn {
@@ -227,9 +227,9 @@
       color: #0b1120;
       text-decoration: none;
       font-weight: 800;
-      font-size: 1rem;
-      padding: 12px;
-      border-radius: 12px;
+      font-size: 0.88rem;
+      padding: 9px;
+      border-radius: 10px;
       transition: background 0.2s, transform 0.1s;
     }
 
