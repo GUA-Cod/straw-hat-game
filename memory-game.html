@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ذاكرة الكنز | ألعاب GUA-Cod</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-front: #0f172a;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+
+    .level-badge {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--accent-hover);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .back-btn {
+      background: var(--card-bg);
+      color: var(--text);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .back-btn:hover {
+      background: #273549;
+    }
+
+    /* شريط المستويات السريع */
+    .levels-bar {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .lvl-pill {
+      background: var(--card-bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lvl-pill.unlocked {
+      color: var(--text);
+    }
+
+    .lvl-pill.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .lvl-pill.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* إحصائيات اللعب */
+    .stats {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-value.warning {
+      color: var(--danger);
+    }
+
+    /* شريط تنبيه المستوى الخامس */
+    .hint-banner {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--accent-hover);
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* رسالة الفوز أو انتهاء الوقت */
+    .result-banner {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid var(--success);
+      color: #86efac;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .result-banner.lose {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .result-banner p {
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    .next-btn {
+      background: var(--success);
+      color: #052e16;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .next-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .next-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* لوحة البطاقات */
+    .board {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      aspect-ratio: 1 / 1;
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .board.compact .card {
+      aspect-ratio: 1.15 / 1;
+      font-size: 1.65rem;
+    }
+
+    .card:active {
+      transform: scale(0.95);
+    }
+
+    .card.hidden span {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    .card span {
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .card.revealed {
+      background: var(--card-front);
+      border-color: var(--accent);
+    }
+
+    .card.matched {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--success);
+      cursor: default;
+    }
+
+    .restart-btn {
+      width: 100%;
+      max-width: 480px;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .restart-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .restart-btn:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>🧩 ذاكرة الكنز</h1>
+      <span class="level-badge" id="levelBadge">المستوى 1 / 5</span>
+    </div>
+    <a href="index.html" class="back-btn">الرئيسية ↩</a>
+  </header>
+
+  <div class="levels-bar" id="levelsBar"></div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <span class="stat-label">المحاولات</span>
+      <span class="stat-value" id="moves">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">المتطابقة</span>
+      <span class="stat-value" id="matches">0 / 6</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label" id="timerLabel">الوقت</span>
+      <span class="stat-value" id="timer">0ث</span>
+    </div>
+  </div>
+
+  <div class="hint-banner" id="hintBanner">👀 احفظ مواقع الكنوز خلال 3 ثوانٍ!</div>
+
+  <div class="result-banner" id="resultBanner">
+    <p id="resultText">🎉 أحسنت! كشفت جميع كنوز البحر!</p>
+    <button type="button" class="next-btn" id="nextLevelBtn" onclick="goToNextLevel()">المستوى التالي ⬅️</button>
+  </div>
+
+  <main class="board" id="board"></main>
+
+  <button type="button" class="restart-btn" onclick="initLevel(currentLevel)">إعادة المستوى 🔄</button>
+
+  <script>
+    // مكتبة أيقونات الكنوز والمغامرات (12 أيقونة كافية لجميع المستويات)
+    const ALL_ICONS = ['🏴‍☠️', '🧭', '💎', '⚓', '🗺️', '👑', '🪙', '⛵', '🦜', '🗡️', '🔭', '🏺'];
+
+    // إعدادات المستويات الخمسة المتدرجة
+    const LEVELS = [
+      { level: 1, pairs: 6,  peekSeconds: 0, timeLimit: 0,  compact: false },
+      { level: 2, pairs: 8,  peekSeconds: 0, timeLimit: 0,  compact: false },
+      { level: 3, pairs: 10, peekSeconds: 0, timeLimit: 0,  compact: true  },
+      { level: 4, pairs: 12, peekSeconds: 0, timeLimit: 0,  compact: true  },
+      { level: 5, pairs: 12, peekSeconds: 3, timeLimit: 75, compact: true  }
+    ];
+
+    let currentLevel = 1;
+    let maxUnlockedLevel = 1;
+    let cards = [];
+    let flipped = [];
+    let matchedCount = 0;
+    let moves = 0;
+    let seconds = 0;
+    let timerInterval = null;
+    let peekTimeout = null;
+    let lockBoard = false;
+
+    const boardEl = document.getElementById('board');
+    const levelsBarEl = document.getElementById('levelsBar');
+    const levelBadgeEl = document.getElementById('levelBadge');
+    const movesEl = document.getElementById('moves');
+    const matchesEl = document.getElementById('matches');
+    const timerLabelEl = document.getElementById('timerLabel');
+    const timerEl = document.getElementById('timer');
+    const hintBannerEl = document.getElementById('hintBanner');
+    const resultBannerEl = document.getElementById('resultBanner');
+    const resultTextEl = document.getElementById('resultText');
+    const nextLevelBtnEl = document.getElementById('nextLevelBtn');
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function renderLevelsBar() {
+      levelsBarEl.innerHTML = '';
+      LEVELS.forEach((cfg) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isUnlocked = cfg.level <= maxUnlockedLevel;
+        btn.className = 'lvl-pill ' + (cfg.level === currentLevel ? 'active' : isUnlocked ? 'unlocked' : 'locked');
+        btn.textContent = isUnlocked ? `مستوى ${cfg.level}` : `🔒 ${cfg.level}`;
+        btn.disabled = !isUnlocked;
+        btn.addEventListener('click', () => {
+          if (isUnlocked) initLevel(cfg.level);
+        });
+        levelsBarEl.appendChild(btn);
+      });
+    }
+
+    function startTimer(timeLimit) {
+      clearInterval(timerInterval);
+      if (timeLimit > 0) {
+        seconds = timeLimit;
+        timerEl.textContent = `${seconds}ث`;
+        timerInterval = setInterval(() => {
+          seconds--;
+          timerEl.textContent = `${seconds}ث`;
+          if (seconds <= 15) timerEl.classList.add('warning');
+          if (seconds <= 0) {
+            clearInterval(timerInterval);
+            handleTimeUp();
+          }
+        }, 1000);
+      } else {
+        seconds = 0;
+        timerEl.textContent = '0ث';
+        timerInterval = setInterval(() => {
+          seconds++;
+          timerEl.textContent = `${seconds}ث`;
+        }, 1000);
+      }
+    }
+
+    function handleTimeUp() {
+      lockBoard = true;
+      resultBannerEl.classList.add('lose');
+      resultTextEl.textContent = '⏳ انتهى الوقت! حاول مرة أخرى في المستوى 5';
+      nextLevelBtnEl.style.display = 'none';
+      resultBannerEl.style.display = 'block';
+    }
+
+    function initLevel(levelNum) {
+      currentLevel = levelNum;
+      const cfg = LEVELS[levelNum - 1];
+
+      clearInterval(timerInterval);
+      clearTimeout(peekTimeout);
+      timerInterval = null;
+      flipped = [];
+      matchedCount = 0;
+      moves = 0;
+      lockBoard = false;
+
+      levelBadgeEl.textContent = `المستوى ${cfg.level} / ${LEVELS.length}`;
+      movesEl.textContent = '0';
+      matchesEl.textContent = `0 / ${cfg.pairs}`;
+      timerEl.classList.remove('warning');
+
+      if (cfg.timeLimit > 0) {
+        timerLabelEl.textContent = 'المتبقي';
+        timerEl.textContent = `${cfg.timeLimit}ث`;
+      } else {
+        timerLabelEl.textContent = 'الوقت';
+        timerEl.textContent = '0ث';
+      }
+
+      resultBannerEl.style.display = 'none';
+      resultBannerEl.classList.remove('lose');
+      hintBannerEl.style.display = 'none';
+      boardEl.classList.toggle('compact', cfg.compact);
+
+      renderLevelsBar();
+
+      const levelIcons = ALL_ICONS.slice(0, cfg.pairs);
+      cards = shuffle([...levelIcons, ...levelIcons]);
+      boardEl.innerHTML = '';
+
+      cards.forEach((icon, index) => {
+        const card = document.createElement('div');
+        card.className = cfg.peekSeconds > 0 ? 'card revealed' : 'card hidden';
+        card.dataset.icon = icon;
+        card.dataset.index = index;
+        card.innerHTML = `<span>${icon}</span>`;
+        card.addEventListener('click', () => flipCard(card));
+        boardEl.appendChild(card);
+      });
+
+      // ميزة الكشف الخاطف في المستوى الخامس
+      if (cfg.peekSeconds > 0) {
+        lockBoard = true;
+        hintBannerEl.style.display = 'block';
+        peekTimeout = setTimeout(() => {
+          document.querySelectorAll('.card').forEach((c) => {
+            c.classList.remove('revealed');
+            c.classList.add('hidden');
+          });
+          hintBannerEl.style.display = 'none';
+          lockBoard = false;
+          startTimer(cfg.timeLimit);
+        }, cfg.peekSeconds * 1000);
+      }
+    }
+
+    function flipCard(card) {
+      const cfg = LEVELS[currentLevel - 1];
+      if (lockBoard || card.classList.contains('revealed') || card.classList.contains('matched')) return;
+
+      if (!timerInterval) startTimer(cfg.timeLimit);
+
+      card.classList.remove('hidden');
+      card.classList.add('revealed');
+      flipped.push(card);
+
+      if (flipped.length === 2) {
+        moves++;
+        movesEl.textContent = moves;
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      const cfg = LEVELS[currentLevel - 1];
+      const [first, second] = flipped;
+
+      if (first.dataset.icon === second.dataset.icon) {
+        first.classList.remove('revealed');
+        second.classList.remove('revealed');
+        first.classList.add('matched');
+        second.classList.add('matched');
+        flipped = [];
+        matchedCount++;
+        matchesEl.textContent = `${matchedCount} / ${cfg.pairs}`;
+
+        if (matchedCount === cfg.pairs) {
+          clearInterval(timerInterval);
+          handleLevelWin();
+        }
+      } else {
+        lockBoard = true;
+        setTimeout(() => {
+          first.classList.remove('revealed');
+          second.classList.remove('revealed');
+          first.classList.add('hidden');
+          second.classList.add('hidden');
+          flipped = [];
+          lockBoard = false;
+        }, 650);
+      }
+    }
+
+    function handleLevelWin() {
+      resultBannerEl.classList.remove('lose');
+      if (currentLevel < LEVELS.length) {
+        maxUnlockedLevel = Math.max(maxUnlockedLevel, currentLevel + 1);
+        renderLevelsBar();
+        resultTextEl.textContent = `🎉 رائع! أنهيت المستوى ${currentLevel} في ${moves} محاولة!`;
+        nextLevelBtnEl.textContent = `المستوى ${currentLevel + 1} ⬅️`;
+        nextLevelBtnEl.style.display = 'inline-block';
+      } else {
+        resultTextEl.textContent = `🏆 أسطوري! ختمت جميع المستويات الـ 5 في ${moves} محاولة!`;
+        nextLevelBtnEl.style.display = 'none';
+      }
+      resultBannerEl.style.display = 'block';
+    }
+
+    function goToNextLevel() {
+      if (currentLevel < LEVELS.length) {
+        initLevel(currentLevel + 1);
+      }
+    }
+
+    initLevel(1);
+  </script>
+</body>
+</html>
